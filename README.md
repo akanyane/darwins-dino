@@ -1,6 +1,8 @@
 # Darwin's Dino
 
-Uma população de dinossauros aprende a jogar o jogo do dinossauro por neuroevolução, ao vivo no navegador. Rede neural e algoritmo genético são escritos do zero, sem bibliotecas de ML.
+Uma população de dinossauros aprende a jogar o jogo do dinossauro por neuroevolução, ao vivo no navegador. **Jogue em https://akanyane.github.io/darwins-dino/**. O Modo Desafio já vem com um campeão treinado (`src/ai/champion.json`).
+
+Rede neural e algoritmo genético são escritos do zero, sem bibliotecas de ML.
 
 ```sh
 bun install
@@ -35,6 +37,6 @@ O [release-please](https://github.com/googleapis/release-please) cuida da versã
 | `feat: ...` | 0.1.0 → 0.2.0 |
 | `feat!: ...` | 0.1.0 → 0.2.0, marcado como quebra de compatibilidade |
 
-Ele mantém um pull request de release aberto. Ao fazer o merge, a tag e a release são criadas, com o build em `.zip` anexado.
+Ele mantém um pull request de release aberto. Ao fazer o merge, a tag e a release são criadas, com o build em `.zip` anexado, e o site no GitHub Pages é atualizado. Para publicar sem lançar versão, rode o workflow **Site** manualmente na aba Actions.
 
 Requer, em **Settings > Actions > General**, a opção "Allow GitHub Actions to create and approve pull requests".

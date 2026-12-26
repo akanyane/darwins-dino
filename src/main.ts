@@ -1,5 +1,5 @@
 import './style.css';
-import { type Champion, loadChampion, saveChampion } from './ai/brainStorage';
+import { BUNDLED_CHAMPION, type Champion, loadChampion, saveChampion } from './ai/brainStorage';
 import type { GeneticConfig } from './ai/GeneticAlgorithm';
 import { ChallengeSession, ReplaySession } from './app/DuelSession';
 import { EvolutionSession } from './app/EvolutionSession';
@@ -32,19 +32,26 @@ const network = new NetworkRenderer(byId('network', HTMLCanvasElement));
 const chart = new HistoryChart(byId('chart', HTMLCanvasElement), byId('chart-tooltip', HTMLElement));
 const hud = new Hud();
 
+/** O cérebro gravado tem prioridade; depois o campeão incluído e, por fim, o desta sessão. */
+const watchable = (): Champion | null => saved ?? BUNDLED_CHAMPION ?? evolution.champion;
+
 const describe = ({ generation, fitness }: Champion): string =>
   `geração ${generation}, fitness ${Math.round(fitness).toLocaleString('pt-BR')}`;
+
+function championSource(champion: Champion): string {
+  if (champion === saved) return 'Usando o seu cérebro gravado';
+  return champion === BUNDLED_CHAMPION ? 'Usando o campeão que vem com o jogo' : 'Usando o melhor desta sessão';
+}
 
 function setMode(next: Mode): void {
   if (next === 'evolution') {
     session = evolution;
   } else {
-    // O gravado tem prioridade; sem ele, usa o melhor desta sessão.
-    const champion = saved ?? evolution.champion;
+    const champion = watchable();
     if (!champion) return;
     session = next === 'replay' ? new ReplaySession(champion) : new ChallengeSession(champion);
     paused = false;
-    controls.announce(`${saved ? 'Usando o cérebro gravado' : 'Usando o melhor desta sessão'}: ${describe(champion)}.`);
+    controls.announce(`${championSource(champion)}: ${describe(champion)}.`);
   }
   mode = next;
 }
@@ -111,7 +118,7 @@ function render(): void {
     speed,
     paused,
     savedInfo: saved && `Gravado: ${describe(saved)}.`,
-    canWatch: saved !== null || evolution.champion !== null,
+    canWatch: watchable() !== null,
   });
 }
 

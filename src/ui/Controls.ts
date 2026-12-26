@@ -9,7 +9,7 @@ export interface ControlsState {
   paused: boolean;
   /** Texto sobre o cérebro gravado, ou nulo se não houver. */
   savedInfo: string | null;
-  /** Se existe algum cérebro (gravado ou desta sessão) para assistir. */
+  /** Se existe algum cérebro (gravado, incluído ou desta sessão) para assistir. */
   canWatch: boolean;
 }
 
@@ -70,7 +70,7 @@ export class Controls {
     }
     setText(this.pause, paused ? 'Retomar' : 'Pausar');
     this.load.disabled = savedInfo === null;
-    setText(this.savedInfo, savedInfo ?? 'Nenhum cérebro gravado neste navegador.');
+    setText(this.savedInfo, savedInfo ?? 'Nenhum ainda. Por enquanto, o desafio usa o campeão que vem com o jogo.');
   }
 
   announce(message: string): void {

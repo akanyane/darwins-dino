@@ -1,4 +1,5 @@
 import { BRAIN_SHAPE } from './brain';
+import bundledChampion from './champion.json';
 import { geneCount, NeuralNetwork } from './NeuralNetwork';
 
 const STORAGE_KEY = 'darwins-dino:best-brain';
@@ -35,6 +36,18 @@ function isStoredBrain(value: unknown): value is StoredBrain {
   );
 }
 
+function parseChampion(data: unknown): Champion | null {
+  if (!isStoredBrain(data)) return null;
+  return {
+    brain: new NeuralNetwork(BRAIN_SHAPE, data.genes),
+    fitness: data.fitness,
+    generation: data.generation,
+  };
+}
+
+/** Campeão já treinado que acompanha o jogo. Nulo se `BRAIN_SHAPE` mudou desde o treino. */
+export const BUNDLED_CHAMPION: Champion | null = parseChampion(bundledChampion);
+
 /** Devolve `false` se o navegador recusar a gravação (cota, modo privado). */
 export function saveChampion({ brain, fitness, generation }: Champion): boolean {
   const data: StoredBrain = {
@@ -55,13 +68,7 @@ export function saveChampion({ brain, fitness, generation }: Champion): boolean 
 /** Devolve `null` se não houver nada gravado ou se o JSON for incompatível. */
 export function loadChampion(): Champion | null {
   try {
-    const data: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (!isStoredBrain(data)) return null;
-    return {
-      brain: new NeuralNetwork(BRAIN_SHAPE, data.genes),
-      fitness: data.fitness,
-      generation: data.generation,
-    };
+    return parseChampion(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
   } catch {
     return null;
   }

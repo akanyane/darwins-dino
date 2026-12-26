@@ -21,6 +21,15 @@ jobs:
       - uses: googleapis/release-please-action@v5
         id: release
 
+  publish-site:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+
   # Só roda quando o pull request de release recebe merge.
   attach-build:
     needs: release-please
