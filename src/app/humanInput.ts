@@ -12,7 +12,7 @@ export function bindHumanInput(canvas: HTMLCanvasElement, target: () => Challeng
     const session = target();
     if (!session || event.ctrlKey || event.metaKey || event.altKey) return;
     // Botões e sliders focados continuam funcionando pelo teclado.
-    if (event.type === 'keydown' && event.target instanceof Element && event.target.closest('button, input, summary')) return;
+    if (event.type === 'keydown' && event.target instanceof Element && event.target.closest('button, input, select, summary')) return;
 
     const pressed = event.type === 'keydown';
     if (JUMP_KEYS.has(event.code)) session.setJump(pressed);

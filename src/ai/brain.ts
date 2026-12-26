@@ -54,9 +54,3 @@ export function chosenAction(network: NeuralNetwork): Action {
   for (let i = 1; i < output.length; i++) if (output[i] > output[best]) best = i;
   return ACTIONS[best];
 }
-
-export function decide(network: NeuralNetwork, dino: Dino, world: World): Action {
-  sense(network, dino, world);
-  network.forward();
-  return chosenAction(network);
-}

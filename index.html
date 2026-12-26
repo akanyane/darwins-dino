@@ -110,8 +110,20 @@
                 <progress id="exploration" max="1" class="mt-1 h-2 w-full" aria-label="Ações ao acaso"></progress>
               </div>
               <p class="flex justify-between"><span>Batidas</span><output id="crashes" class="font-bold tabular-nums"></output></p>
+              <div>
+                <p id="learned-info" class="mb-2 text-muted"></p>
+                <button id="save-learned" class="btn w-full">Salvar melhor versão</button>
+              </div>
               <p class="text-xs text-muted">Um dino só. No começo ele testa ações ao acaso. A cada batida, revê o que fez e corrige os próprios pesos. O círculo no cérebro mostra o que ele acha melhor, mesmo quando testa outra coisa.</p>
             </div>
+            <label data-only="watch" class="grid gap-2 border-t border-line pt-4 text-sm">
+              <span class="text-base font-bold">Cérebro em jogo</span>
+              <select id="opponent" class="w-full rounded-md border border-line bg-surface px-3 py-2">
+                <option value="bundled">Campeão do jogo</option>
+                <option value="evolved">Meu: Evolução</option>
+                <option value="learned">Meu: Aprender errando</option>
+              </select>
+            </label>
             <p id="status" role="status" class="min-h-8 text-xs text-muted"></p>
           </section>
         </aside>

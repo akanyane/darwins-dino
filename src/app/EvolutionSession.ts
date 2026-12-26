@@ -17,6 +17,7 @@ export class EvolutionSession implements Session {
   runners: Runner[] = [];
   leader: Runner | null = null;
   aliveCount = 0;
+  readonly roundLabel = 'Geração';
   generation = 1;
   /** Mapa atual da geração, a partir de 1. */
   map = 1;
@@ -34,6 +35,10 @@ export class EvolutionSession implements Session {
   constructor(config: Readonly<GeneticConfig>) {
     this.config = config;
     this.startGeneration(createPopulation(config.populationSize, BRAIN_SHAPE));
+  }
+
+  get bestFitness(): number | null {
+    return this.champion?.fitness ?? null;
   }
 
   tick(): void {
@@ -81,7 +86,7 @@ export class EvolutionSession implements Session {
 
     // Empate (comum no teto de ticks) favorece o mais recente: a elite já passou por mais mapas.
     if (!this.champion || top.fitness >= this.champion.fitness) {
-      this.champion = { brain: top.brain.clone(), fitness: top.fitness, generation: this.generation };
+      this.champion = { kind: 'evolved', brain: top.brain.clone(), fitness: top.fitness, generation: this.generation };
     }
     this.history.push({
       round: this.generation,

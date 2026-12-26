@@ -22,8 +22,8 @@ export class Hud {
   private readonly rows = byId('history-rows', HTMLTableSectionElement);
   private tableKey = '';
 
-  render(session: Session, bestFitness: number | null, progress: Progress): void {
-    setText(this.roundLabel, progress.roundLabel);
+  render(session: Session, progress: Progress): void {
+    setText(this.roundLabel, session.roundLabel);
     setText(this.chartTitle, progress.title);
     setText(this.tableRound, progress.roundLabel);
     setText(this.generation, String(session.generation));
@@ -31,7 +31,7 @@ export class Hud {
     setText(this.alive, `${session.aliveCount}/${session.runners.length}`);
     setText(this.score, integer.format(session.world.score));
     setText(this.speed, `${decimal.format(session.world.speed / START_SPEED)}x`);
-    setText(this.best, bestFitness === null ? '–' : integer.format(bestFitness));
+    setText(this.best, session.bestFitness === null ? '–' : integer.format(session.bestFitness));
     if (this.details.open) this.renderTable(progress);
   }
 

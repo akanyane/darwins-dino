@@ -1,7 +1,11 @@
+import type { BrainKind } from '../ai/brainStorage';
 import type { GeneticConfig } from '../ai/GeneticAlgorithm';
 import { byId, setText } from './dom';
 
 export type Mode = 'evolution' | 'learning' | 'replay' | 'challenge';
+
+/** De quem é o cérebro em "Melhor cérebro" e "Modo Desafio". */
+export type Opponent = 'bundled' | BrainKind;
 
 export interface ControlsState {
   mode: Mode;
@@ -9,10 +13,9 @@ export interface ControlsState {
   paused: boolean;
   /** Situação do modo "Aprender errando". */
   learning: { exploration: number; crashes: number };
-  /** Texto sobre o cérebro gravado, ou nulo se não houver. */
-  savedInfo: string | null;
-  /** Se existe algum cérebro (gravado, incluído ou desta sessão) para assistir. */
-  canWatch: boolean;
+  /** Descrição de cada cérebro disponível, ou nulo se não houver. */
+  brains: Record<Opponent, string | null>;
+  opponent: Opponent;
 }
 
 export interface ControlsHandlers {
@@ -20,7 +23,8 @@ export interface ControlsHandlers {
   onSpeed(speed: number): void;
   onPause(): void;
   onReset(): void;
-  onSave(): void;
+  onSave(kind: BrainKind): void;
+  onOpponent(opponent: Opponent): void;
   onLoad(): void;
   onTheme(): void;
 }
@@ -37,6 +41,8 @@ export class Controls {
   private readonly exploration = byId('exploration', HTMLProgressElement);
   private readonly explorationValue = byId('exploration-value', HTMLElement);
   private readonly crashes = byId('crashes', HTMLElement);
+  private readonly learnedInfo = byId('learned-info', HTMLElement);
+  private readonly opponent = byId('opponent', HTMLSelectElement);
   private readonly status = byId('status', HTMLElement);
 
   constructor(config: GeneticConfig, handlers: ControlsHandlers) {
@@ -53,7 +59,12 @@ export class Controls {
     this.pause.addEventListener('click', () => handlers.onPause());
     this.reset.addEventListener('click', () => handlers.onReset());
     this.load.addEventListener('click', () => handlers.onLoad());
-    byId('save', HTMLButtonElement).addEventListener('click', () => handlers.onSave());
+    byId('save', HTMLButtonElement).addEventListener('click', () => handlers.onSave('evolved'));
+    byId('save-learned', HTMLButtonElement).addEventListener('click', () => handlers.onSave('learned'));
+    this.opponent.addEventListener('change', () => {
+      this.opponent.blur();
+      handlers.onOpponent(this.opponent.value as Opponent);
+    });
     byId('theme', HTMLButtonElement).addEventListener('click', () => handlers.onTheme());
 
     bindSlider('population', config.populationSize, String, (value) => {
@@ -64,12 +75,14 @@ export class Controls {
     });
   }
 
-  render({ mode, speed, paused, savedInfo, canWatch, learning }: ControlsState): void {
+  render({ mode, speed, paused, brains, opponent, learning }: ControlsState): void {
+    const watching = mode === 'replay' || mode === 'challenge';
+    const canWatch = Object.values(brains).some((info) => info !== null);
     for (const button of this.modes) {
       button.ariaPressed = String(button.dataset.mode === mode);
       button.disabled = (button.dataset.mode === 'replay' || button.dataset.mode === 'challenge') && !canWatch;
     }
-    const section = mode === 'learning' ? 'learning' : 'evolution';
+    const section = watching ? 'watch' : mode;
     for (const element of this.modeOnly) element.hidden = element.dataset.only !== section;
     this.exploration.value = learning.exploration;
     setText(this.explorationValue, `${Math.round(learning.exploration * 100)}%`);
@@ -81,8 +94,11 @@ export class Controls {
       button.disabled = challenge;
     }
     setText(this.pause, paused ? 'Retomar' : 'Pausar');
-    this.load.disabled = savedInfo === null;
-    setText(this.savedInfo, savedInfo ?? 'Nenhum ainda. Por enquanto, o desafio usa o campeão que vem com o jogo.');
+    this.load.disabled = brains.evolved === null;
+    setText(this.savedInfo, brains.evolved ? `Gravado: ${brains.evolved}.` : 'Nenhum ainda.');
+    setText(this.learnedInfo, brains.learned ? `Gravado: ${brains.learned}.` : 'Nenhum cérebro gravado ainda.');
+    for (const option of this.opponent.options) option.disabled = brains[option.value as Opponent] === null;
+    if (this.opponent.value !== opponent) this.opponent.value = opponent;
   }
 
   announce(message: string): void {

@@ -2,25 +2,29 @@ import type { Champion } from '../ai/brainStorage';
 import { TICKS_PER_SECOND } from '../game/constants';
 import type { Action } from '../game/types';
 import { World } from '../game/World';
-import { createRunner, type Runner, type Session, stepBrain } from './session';
+import { createChampionRunner, createRunner, roundLabelOf, type Runner, type Session, stepBrain } from './session';
 
 const REPLAY_RESTART_TICKS = 1.5 * TICKS_PER_SECOND;
 const RESTART_LOCK_TICKS = 0.5 * TICKS_PER_SECOND;
 
-/** O melhor cérebro corre sozinho; ao morrer, começa em um mapa novo. */
+/** Um cérebro pronto corre sozinho; ao morrer, começa em um mapa novo. */
 export class ReplaySession implements Session {
   world = new World();
   runners: Runner[];
   leader: Runner;
+  readonly roundLabel: string;
   readonly generation: number;
+  readonly bestFitness: number;
 
   private readonly champion: Champion;
   private ticksSinceDeath = 0;
 
   constructor(champion: Champion) {
     this.champion = champion;
+    this.roundLabel = roundLabelOf(champion);
     this.generation = champion.generation;
-    this.leader = createRunner(champion.brain.clone());
+    this.bestFitness = champion.fitness;
+    this.leader = createChampionRunner(champion);
     this.runners = [this.leader];
   }
 
@@ -39,7 +43,7 @@ export class ReplaySession implements Session {
     } else if (++this.ticksSinceDeath >= REPLAY_RESTART_TICKS) {
       this.ticksSinceDeath = 0;
       this.world = new World();
-      this.leader = createRunner(this.champion.brain.clone());
+      this.leader = createChampionRunner(this.champion);
       this.runners = [this.leader];
     }
   }
@@ -47,12 +51,14 @@ export class ReplaySession implements Session {
 
 type ChallengePhase = 'ready' | 'running' | 'won' | 'lost';
 
-/** Você contra o melhor cérebro, no mesmo mapa. */
+/** Você contra um cérebro pronto, no mesmo mapa. */
 export class ChallengeSession implements Session {
   world = new World();
   runners: Runner[] = [];
   leader!: Runner;
+  readonly roundLabel: string;
   readonly generation: number;
+  readonly bestFitness: number;
 
   private readonly champion: Champion;
   private human!: Runner;
@@ -65,7 +71,9 @@ export class ChallengeSession implements Session {
 
   constructor(champion: Champion) {
     this.champion = champion;
+    this.roundLabel = roundLabelOf(champion);
     this.generation = champion.generation;
+    this.bestFitness = champion.fitness;
     this.setUp();
   }
 
@@ -130,7 +138,7 @@ export class ChallengeSession implements Session {
 
   private setUp(): void {
     this.world = new World();
-    this.leader = createRunner(this.champion.brain.clone());
+    this.leader = createChampionRunner(this.champion);
     this.human = createRunner(null);
     this.runners = [this.human, this.leader];
   }

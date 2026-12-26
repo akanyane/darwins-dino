@@ -20,6 +20,8 @@ bun run build    # checagem de tipos + build em dist/
 
 Além da evolução, há um modo com aprendizado por reforço (Double DQN). Um único dinossauro joga, e a rede (5 → 16 tanh → 3) estima quanto cada ação rende no futuro. A cada decisão ele treina com experiências sorteadas da memória, com retropropagação escrita à mão. As batidas ficam em uma memória separada, para não serem esquecidas quando ele passa a jogar bem.
 
+Como o desempenho oscila, a cada 10 tentativas o cérebro faz uma prova em 5 mapas inéditos, sem treinar, e a melhor versão fica guardada. É ela que o botão de salvar grava. No Modo Desafio dá para escolher o adversário: o campeão do jogo ou os seus cérebros gravados.
+
 ## Estrutura
 
 | Pasta | Papel |

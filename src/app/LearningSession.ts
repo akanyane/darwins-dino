@@ -1,12 +1,14 @@
 import { chosenAction, LEARNER_SHAPE, sense } from '../ai/brain';
+import type { Champion } from '../ai/brainStorage';
 import { DeepQLearner } from '../ai/DeepQLearner';
 import { fitnessOf } from '../ai/GeneticAlgorithm';
+import type { NeuralNetwork } from '../ai/NeuralNetwork';
+import { Dino } from '../game/Dino';
 import { ACTIONS, type Action } from '../game/types';
 import { World } from '../game/World';
+import { PacedPilot, playTick } from './pilot';
 import { createRunner, type ProgressPoint, type Runner, type Session } from './session';
 
-/** No chão, a ação escolhida vale por alguns ticks: facilita ligar causa e efeito. */
-const TICKS_PER_DECISION = 3;
 const CRASH_REWARD = -1;
 /** Ao agir por acaso, correr é mais provável: pular sem parar não ensina nada. */
 const RANDOM_JUMP_CHANCE = 0.2;
@@ -14,26 +16,29 @@ const RANDOM_DUCK_CHANCE = 0.2;
 const MAX_ATTEMPT_TICKS = 10_000;
 /** Tentativas resumidas em cada ponto do gráfico. */
 export const ATTEMPTS_PER_POINT = 10;
+/** Mapas inéditos em que o cérebro é avaliado, sem treinar, a cada ponto do gráfico. */
+const EXAM_MAPS = 5;
 
 /** Um único dinossauro que joga, bate e corrige o próprio cérebro. */
 export class LearningSession implements Session {
   world = new World();
   runners: Runner[] = [];
   leader!: Runner;
+  readonly roundLabel = 'Tentativa';
   /** Número da tentativa atual. */
   generation = 0;
   crashes = 0;
   bestFitness: number | null = null;
+  /** Melhor versão do cérebro até agora: ele oscila, então a atual nem sempre é a melhor. */
+  champion: Champion | null = null;
   readonly history: ProgressPoint[] = [];
   readonly message = null;
 
   private readonly learner = new DeepQLearner(LEARNER_SHAPE);
+  private pilot = new PacedPilot();
   private recentFitness: number[] = [];
-
-  private action: Action = 'run';
   /** Última decisão, à espera das consequências. */
   private pending: { state: Float32Array; action: number } | null = null;
-  private ticksUntilDecision = 0;
 
   constructor() {
     this.startAttempt();
@@ -50,23 +55,10 @@ export class LearningSession implements Session {
   tick(): void {
     const { dino } = this.leader;
     const { network } = this.learner;
+    this.world.step();
     sense(network, dino, this.world);
     network.forward();
-
-    if (dino.airborne) {
-      // O pulo é um compromisso: só volta a decidir quando tocar o chão.
-      this.action = 'run';
-      this.ticksUntilDecision = 0;
-    } else if (this.ticksUntilDecision === 0) {
-      this.learnFromPending(false);
-      this.decide();
-      this.ticksUntilDecision = TICKS_PER_DECISION - 1;
-    } else {
-      this.ticksUntilDecision--;
-    }
-
-    this.world.step();
-    dino.step(this.action, this.world);
+    dino.step(this.pilot.act(dino, this.decide), this.world);
 
     if (!dino.alive) {
       this.crashes++;
@@ -79,11 +71,13 @@ export class LearningSession implements Session {
     }
   }
 
-  private decide(): void {
+  private readonly decide = (): Action => {
+    this.learnFromPending(false);
     const { network, exploration } = this.learner;
-    this.action = Math.random() < exploration ? randomAction() : chosenAction(network);
-    this.pending = { state: network.input.slice(), action: ACTIONS.indexOf(this.action) };
-  }
+    const action = Math.random() < exploration ? randomAction() : chosenAction(network);
+    this.pending = { state: network.input.slice(), action: ACTIONS.indexOf(action) };
+    return action;
+  };
 
   /** Conta ao aprendiz no que deu a última decisão; a situação atual está na entrada da rede. */
   private learnFromPending(crashed: boolean): void {
@@ -105,8 +99,17 @@ export class LearningSession implements Session {
         record: this.bestFitness,
       });
       this.recentFitness = [];
+      this.updateChampion();
     }
     this.startAttempt();
+  }
+
+  private updateChampion(): void {
+    const brain = this.learner.network.clone();
+    const fitness = exam(brain);
+    if (!this.champion || fitness >= this.champion.fitness) {
+      this.champion = { kind: 'learned', brain, fitness, generation: this.generation };
+    }
   }
 
   private startAttempt(): void {
@@ -114,9 +117,25 @@ export class LearningSession implements Session {
     this.world = new World();
     this.leader = createRunner(this.learner.network);
     this.runners = [this.leader];
+    this.pilot = new PacedPilot();
     this.pending = null;
-    this.ticksUntilDecision = 0;
   }
+}
+
+/** Nota média em mapas inéditos, sem acaso nem treino: mede o cérebro, não a sorte. */
+function exam(brain: NeuralNetwork): number {
+  let sum = 0;
+  for (let i = 0; i < EXAM_MAPS; i++) {
+    const world = new World();
+    const dino = new Dino();
+    const pilot = new PacedPilot();
+    while (dino.alive && world.ticks < MAX_ATTEMPT_TICKS) {
+      world.step();
+      playTick(brain, dino, world, pilot);
+    }
+    sum += fitnessOf(dino);
+  }
+  return sum / EXAM_MAPS;
 }
 
 function randomAction(): Action {

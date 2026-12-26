@@ -1,13 +1,13 @@
 import './style.css';
-import { BUNDLED_CHAMPION, type Champion, loadChampion, saveChampion } from './ai/brainStorage';
+import { type BrainKind, BUNDLED_CHAMPION, type Champion, loadChampion, saveChampion } from './ai/brainStorage';
 import type { GeneticConfig } from './ai/GeneticAlgorithm';
 import { ChallengeSession, ReplaySession } from './app/DuelSession';
 import { EvolutionSession } from './app/EvolutionSession';
 import { GameLoop } from './app/GameLoop';
 import { bindHumanInput } from './app/humanInput';
 import { ATTEMPTS_PER_POINT, LearningSession } from './app/LearningSession';
-import type { Session } from './app/session';
-import { Controls, type Mode } from './ui/Controls';
+import { roundLabelOf, type Session } from './app/session';
+import { Controls, type Mode, type Opponent } from './ui/Controls';
 import { byId } from './ui/dom';
 import { GameRenderer } from './ui/GameRenderer';
 import { HistoryChart, type Progress } from './ui/HistoryChart';
@@ -23,7 +23,13 @@ let theme = readTheme();
 let evolution = new EvolutionSession(config);
 let learning = new LearningSession();
 let session: Session = evolution;
-let saved: Champion | null = loadChampion();
+/** Cérebros prontos para jogar. */
+const brains: Record<Opponent, Champion | null> = {
+  bundled: BUNDLED_CHAMPION,
+  evolved: loadChampion('evolved'),
+  learned: loadChampion('learned'),
+};
+let opponent: Opponent = brains.evolved ? 'evolved' : brains.learned ? 'learned' : 'bundled';
 let mode: Mode = 'evolution';
 let speed = 1;
 let paused = false;
@@ -34,16 +40,8 @@ const network = new NetworkRenderer(byId('network', HTMLCanvasElement));
 const chart = new HistoryChart(byId('chart', HTMLCanvasElement), byId('chart-tooltip', HTMLElement));
 const hud = new Hud();
 
-/** O cérebro gravado tem prioridade; depois o campeão incluído e, por fim, o desta sessão. */
-const watchable = (): Champion | null => saved ?? BUNDLED_CHAMPION ?? evolution.champion;
-
-const describe = ({ generation, fitness }: Champion): string =>
-  `geração ${generation}, fitness ${Math.round(fitness).toLocaleString('pt-BR')}`;
-
-function championSource(champion: Champion): string {
-  if (champion === saved) return 'Usando o seu cérebro gravado';
-  return champion === BUNDLED_CHAMPION ? 'Usando o campeão que vem com o jogo' : 'Usando o melhor desta sessão';
-}
+const describe = (champion: Champion): string =>
+  `${roundLabelOf(champion).toLowerCase()} ${champion.generation}, fitness ${Math.round(champion.fitness).toLocaleString('pt-BR')}`;
 
 function setMode(next: Mode): void {
   if (next === 'evolution') {
@@ -51,11 +49,11 @@ function setMode(next: Mode): void {
   } else if (next === 'learning') {
     session = learning;
   } else {
-    const champion = watchable();
+    const champion = brains[opponent];
     if (!champion) return;
     session = next === 'replay' ? new ReplaySession(champion) : new ChallengeSession(champion);
     paused = false;
-    controls.announce(`${championSource(champion)}: ${describe(champion)}.`);
+    controls.announce(`Em jogo: ${describe(champion)}.`);
   }
   mode = next;
 }
@@ -72,30 +70,31 @@ function reset(): void {
   controls.announce('Evolução reiniciada do zero.');
 }
 
-function save(): void {
-  const best = evolution.champion;
+function save(kind: BrainKind): void {
+  const best = kind === 'evolved' ? evolution.champion : learning.champion;
   if (!best) {
-    controls.announce('Espere a primeira geração terminar para salvar.');
+    const wait = kind === 'evolved' ? 'a primeira geração terminar' : `as ${ATTEMPTS_PER_POINT} primeiras tentativas`;
+    controls.announce(`Espere ${wait} para salvar.`);
     return;
   }
-  if (saved && saved.fitness > best.fitness && !confirm(`O cérebro gravado é melhor (${describe(saved)}). Substituir por ${describe(best)}?`)) {
+  const previous = brains[kind];
+  if (previous && previous.fitness > best.fitness && !confirm(`O cérebro gravado é melhor (${describe(previous)}). Substituir por ${describe(best)}?`)) {
     return;
   }
   if (saveChampion(best)) {
-    saved = best;
-    controls.announce('Melhor cérebro salvo.');
+    brains[kind] = best;
+    opponent = kind;
+    controls.announce('Cérebro salvo. Ele será o seu adversário no Modo Desafio.');
   } else {
     controls.announce('O navegador não permitiu gravar. Verifique o espaço ou o modo privado.');
   }
 }
 
+/** Põe o cérebro gravado da evolução para competir na próxima geração. */
 function load(): void {
-  saved = loadChampion();
-  if (!saved) {
-    controls.announce('Não há um cérebro compatível gravado.');
-    return;
-  }
-  evolution.inject(saved.brain);
+  const champion = brains.evolved;
+  if (!champion) return;
+  evolution.inject(champion.brain);
   controls.announce('Cérebro carregado: ele entra na próxima geração da evolução.');
 }
 
@@ -110,6 +109,10 @@ const controls = new Controls(config, {
   onReset: reset,
   onSave: save,
   onLoad: load,
+  onOpponent: (value) => {
+    opponent = value;
+    setMode(mode);
+  },
   onTheme: () => {
     toggleTheme();
     theme = readTheme();
@@ -138,15 +141,18 @@ function render(): void {
   game.render(session, theme);
   network.render(session.leader?.brain ?? null, theme);
   chart.render(current, theme);
-  const best = mode === 'learning' ? learning.bestFitness : (evolution.champion?.fitness ?? null);
-  hud.render(session, best, current);
+  hud.render(session, current);
   controls.render({
     mode,
     speed,
     paused,
     learning: { exploration: learning.exploration, crashes: learning.crashes },
-    savedInfo: saved && `Gravado: ${describe(saved)}.`,
-    canWatch: watchable() !== null,
+    brains: {
+      bundled: brains.bundled && describe(brains.bundled),
+      evolved: brains.evolved && describe(brains.evolved),
+      learned: brains.learned && describe(brains.learned),
+    },
+    opponent,
   });
 }
 
