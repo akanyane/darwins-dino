@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/akanyane/darwins-dino/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* salva o cérebro do Aprender errando e permite escolher o adversário ([44dfa08](https://github.com/akanyane/darwins-dino/commit/44dfa08a43767a318179b4a0f3b0713cfb1d9886))
+
 ## [0.2.0](https://github.com/akanyane/darwins-dino/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
