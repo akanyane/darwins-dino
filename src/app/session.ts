@@ -1,0 +1,32 @@
+import { decide } from '../ai/brain';
+import type { NeuralNetwork } from '../ai/NeuralNetwork';
+import { Dino } from '../game/Dino';
+import type { World } from '../game/World';
+
+/** Um dinossauro na pista. `brain` é nulo quando quem controla é uma pessoa. */
+export interface Runner {
+  readonly dino: Dino;
+  readonly brain: NeuralNetwork | null;
+}
+
+/** O que o loop, o HUD e o canvas precisam saber de qualquer modo de jogo. */
+export interface Session {
+  readonly world: World;
+  readonly runners: readonly Runner[];
+  /** Dinossauro em destaque, cujo cérebro aparece no visualizador. */
+  readonly leader: Runner | null;
+  readonly aliveCount: number;
+  /** Geração exibida no HUD. */
+  readonly generation: number;
+  /** Mapa atual, nos modos em que a geração joga em mais de um. */
+  readonly map?: number;
+  /** Mensagem grande sobre o canvas, se houver. */
+  readonly message: { title: string; hint: string } | null;
+  tick(): void;
+}
+
+export const createRunner = (brain: NeuralNetwork | null): Runner => ({ dino: new Dino(), brain });
+
+export function stepBrain({ dino, brain }: Runner, world: World): void {
+  if (dino.alive && brain) dino.step(decide(brain, dino, world), world);
+}

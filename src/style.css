@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Paleta única do app: o Tailwind e os canvas leem estas variáveis. */
+:root {
+  color-scheme: light;
+  --page: #f1efe9;
+  --surface: #ffffff;
+  --ink: #23211d;
+  --muted: #68635a;
+  --line: #e0dcd2;
+  --track: #aaa497;
+  --obstacle: #5a554b;
+  --crowd: #a09a8d;
+  --leader: #3f7d20;
+  --on-leader: #ffffff;
+  --human: #a21caf;
+  --positive: #2a78d6;
+  --negative: #dc3c3d;
+  --series-max: #2a78d6;
+  --series-mean: #eb6834;
+  --series-record: #00a07f;
+}
+:root.dark {
+  color-scheme: dark;
+  --page: #0e1013;
+  --surface: #14171c;
+  --ink: #eceae4;
+  --muted: #9a9a96;
+  --line: #292d34;
+  --track: #565b64;
+  --obstacle: #c9c5ba;
+  --crowd: #7b808a;
+  --leader: #a5d63f;
+  --on-leader: #14171c;
+  --human: #e879f9;
+  --positive: #3987e5;
+  --negative: #eb6263;
+  --series-max: #3987e5;
+  --series-mean: #d95926;
+  --series-record: #00a888;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-leader: var(--leader);
+  --color-on-leader: var(--on-leader);
+  --color-human: var(--human);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-series-max: var(--series-max);
+  --color-series-mean: var(--series-mean);
+  --color-series-record: var(--series-record);
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--leader);
+    outline-offset: 2px;
+  }
+  input[type="range"] {
+    accent-color: var(--leader);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply rounded-md border border-line px-3 py-2 text-sm transition-colors hover:border-muted disabled:opacity-40;
+  }
+  .segment {
+    @apply rounded px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink disabled:opacity-40 aria-pressed:bg-leader aria-pressed:font-bold aria-pressed:text-on-leader;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-surface;
+  }
+}

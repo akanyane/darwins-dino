@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Uma população de dinossauros aprende a jogar por neuroevolução, ao vivo no navegador." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Darwin's Dino</title>
+  </head>
+  <body class="min-h-screen bg-page font-mono text-ink">
+    <div class="mx-auto max-w-[1400px] p-4 lg:p-6">
+      <header class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <h1 class="text-xl font-bold">Darwin's Dino</h1>
+        <div id="modes" role="group" aria-label="Modo" class="panel flex flex-wrap gap-1 p-1">
+          <button class="segment" data-mode="evolution">Evolução</button>
+          <button class="segment" data-mode="replay">Melhor cérebro</button>
+          <button class="segment" data-mode="challenge">Modo Desafio</button>
+        </div>
+        <button id="theme" class="btn ml-auto">Trocar tema</button>
+      </header>
+
+      <main class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div class="grid min-w-0 content-start gap-4">
+          <section class="panel overflow-hidden" aria-label="Pista">
+            <dl class="flex flex-wrap gap-x-8 gap-y-2 border-b border-line px-4 py-3 text-sm">
+              <div class="flex items-baseline gap-2"><dt class="text-muted">Geração</dt><dd id="hud-generation" class="min-w-[3ch] text-lg font-bold tabular-nums"></dd></div>
+              <div class="flex items-baseline gap-2"><dt class="text-muted">Mapa</dt><dd id="hud-map" class="min-w-[3ch] text-lg font-bold tabular-nums"></dd></div>
+              <div class="flex items-baseline gap-2"><dt class="text-muted">Vivos</dt><dd id="hud-alive" class="min-w-[7ch] text-lg font-bold tabular-nums"></dd></div>
+              <div class="flex items-baseline gap-2"><dt class="text-muted">Pontos</dt><dd id="hud-score" class="min-w-[5ch] text-lg font-bold tabular-nums"></dd></div>
+              <div class="flex items-baseline gap-2"><dt class="text-muted">Velocidade</dt><dd id="hud-speed" class="min-w-[4ch] text-lg font-bold tabular-nums"></dd></div>
+              <div class="flex items-baseline gap-2"><dt class="text-muted">Melhor fitness</dt><dd id="hud-best" class="min-w-[5ch] text-lg font-bold tabular-nums"></dd></div>
+            </dl>
+            <canvas id="game" class="block aspect-[960/300] w-full" role="img" aria-label="Dinossauros correndo e desviando de obstáculos"></canvas>
+          </section>
+
+          <section class="panel p-4" aria-labelledby="chart-title">
+            <div class="mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <h2 id="chart-title" class="font-bold">Fitness por geração</h2>
+              <span class="flex items-center gap-2 text-sm text-muted"><i class="h-0.5 w-4 bg-series-record"></i>Recorde</span>
+              <span class="flex items-center gap-2 text-sm text-muted"><i class="h-0.5 w-4 bg-series-max"></i>Máximo</span>
+              <span class="flex items-center gap-2 text-sm text-muted"><i class="h-0.5 w-4 bg-series-mean"></i>Médio</span>
+            </div>
+            <div class="relative">
+              <canvas id="chart" class="block h-52 w-full" role="img" aria-label="Fitness recorde, máximo e médio por geração; os valores estão na tabela abaixo"></canvas>
+              <div id="chart-tooltip" hidden class="pointer-events-none absolute top-4 rounded border border-line bg-page px-2 py-1 text-xs whitespace-pre"></div>
+            </div>
+            <details id="history-details" class="mt-2 text-sm">
+              <summary class="cursor-pointer text-muted">Ver as últimas 20 gerações em tabela</summary>
+              <table class="mt-2 w-full max-w-md text-right tabular-nums">
+                <thead class="text-muted"><tr><th class="py-1 font-normal">Geração</th><th class="font-normal">Recorde</th><th class="font-normal">Máximo</th><th class="font-normal">Médio</th></tr></thead>
+                <tbody id="history-rows"></tbody>
+              </table>
+            </details>
+          </section>
+        </div>
+
+        <aside class="grid content-start gap-4">
+          <section class="panel p-4" aria-labelledby="network-title">
+            <h2 id="network-title" class="font-bold">Cérebro do líder</h2>
+            <canvas id="network" class="mt-2 block h-72 w-full" role="img" aria-label="Rede neural do dinossauro líder, com as ativações do momento"></canvas>
+            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+              <span class="flex items-center gap-2"><i class="h-1 w-4 bg-positive"></i>Sinal positivo</span>
+              <span class="flex items-center gap-2"><i class="h-1 w-4 bg-negative"></i>Sinal negativo</span>
+              <span>Mais grossa: peso maior</span>
+            </div>
+          </section>
+
+          <section class="panel grid gap-4 p-4" aria-label="Controles">
+            <div>
+              <h2 class="mb-2 font-bold">Simulação</h2>
+              <div id="speeds" role="group" aria-label="Velocidade da simulação" class="mb-3 flex justify-between rounded-md border border-line p-1">
+                <button class="segment" data-speed="1">1x</button>
+                <button class="segment" data-speed="2">2x</button>
+                <button class="segment" data-speed="5">5x</button>
+                <button class="segment" data-speed="10">10x</button>
+                <button class="segment" data-speed="50">50x</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="pause" class="btn">Pausar</button>
+                <button id="reset" class="btn">Reiniciar</button>
+              </div>
+            </div>
+
+            <div class="grid gap-3 border-t border-line pt-4 text-sm">
+              <label class="grid gap-1">
+                <span class="flex justify-between"><span>População</span><output id="population-value" class="font-bold tabular-nums"></output></span>
+                <input id="population" type="range" min="10" max="200" step="10" />
+              </label>
+              <label class="grid gap-1">
+                <span class="flex justify-between"><span>Taxa de mutação</span><output id="mutation-value" class="font-bold tabular-nums"></output></span>
+                <input id="mutation" type="range" min="0" max="50" step="1" />
+              </label>
+              <p class="text-xs text-muted">As mudanças valem a partir da próxima geração.</p>
+            </div>
+
+            <div class="border-t border-line pt-4">
+              <h2 class="mb-2 font-bold">Cérebro gravado</h2>
+              <p id="saved-info" class="mb-3 text-sm text-muted"></p>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="save" class="btn">Salvar melhor</button>
+                <button id="load" class="btn">Carregar</button>
+              </div>
+              <p id="status" role="status" class="mt-2 min-h-10 text-xs text-muted"></p>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
