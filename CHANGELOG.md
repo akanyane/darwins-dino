@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/akanyane/darwins-dino/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* modo Aprender errando, com aprendizado por reforço ([3c1c49e](https://github.com/akanyane/darwins-dino/commit/3c1c49e4b2d61b8b36f4a498d4c103a451f14f84))
+
 ## 0.1.0 (2026-12-26)
 
 
