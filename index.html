@@ -13,6 +13,7 @@
         <h1 class="text-xl font-bold">Darwin's Dino</h1>
         <div id="modes" role="group" aria-label="Modo" class="panel flex flex-wrap gap-1 p-1">
           <button class="segment" data-mode="evolution">Evolução</button>
+          <button class="segment" data-mode="learning">Aprender errando</button>
           <button class="segment" data-mode="replay">Melhor cérebro</button>
           <button class="segment" data-mode="challenge">Modo Desafio</button>
         </div>
@@ -23,7 +24,7 @@
         <div class="grid min-w-0 content-start gap-4">
           <section class="panel overflow-hidden" aria-label="Pista">
             <dl class="flex flex-wrap gap-x-8 gap-y-2 border-b border-line px-4 py-3 text-sm">
-              <div class="flex items-baseline gap-2"><dt class="text-muted">Geração</dt><dd id="hud-generation" class="min-w-[3ch] text-lg font-bold tabular-nums"></dd></div>
+              <div class="flex items-baseline gap-2"><dt id="hud-round-label" class="text-muted">Geração</dt><dd id="hud-generation" class="min-w-[3ch] text-lg font-bold tabular-nums"></dd></div>
               <div class="flex items-baseline gap-2"><dt class="text-muted">Mapa</dt><dd id="hud-map" class="min-w-[3ch] text-lg font-bold tabular-nums"></dd></div>
               <div class="flex items-baseline gap-2"><dt class="text-muted">Vivos</dt><dd id="hud-alive" class="min-w-[7ch] text-lg font-bold tabular-nums"></dd></div>
               <div class="flex items-baseline gap-2"><dt class="text-muted">Pontos</dt><dd id="hud-score" class="min-w-[5ch] text-lg font-bold tabular-nums"></dd></div>
@@ -41,13 +42,13 @@
               <span class="flex items-center gap-2 text-sm text-muted"><i class="h-0.5 w-4 bg-series-mean"></i>Médio</span>
             </div>
             <div class="relative">
-              <canvas id="chart" class="block h-52 w-full" role="img" aria-label="Fitness recorde, máximo e médio por geração; os valores estão na tabela abaixo"></canvas>
+              <canvas id="chart" class="block h-52 w-full" role="img" aria-label="Fitness recorde, máximo e médio por rodada; os valores estão na tabela abaixo"></canvas>
               <div id="chart-tooltip" hidden class="pointer-events-none absolute top-4 rounded border border-line bg-page px-2 py-1 text-xs whitespace-pre"></div>
             </div>
             <details id="history-details" class="mt-2 text-sm">
-              <summary class="cursor-pointer text-muted">Ver as últimas 20 gerações em tabela</summary>
+              <summary class="cursor-pointer text-muted">Ver os últimos 20 pontos em tabela</summary>
               <table class="mt-2 w-full max-w-md text-right tabular-nums">
-                <thead class="text-muted"><tr><th class="py-1 font-normal">Geração</th><th class="font-normal">Recorde</th><th class="font-normal">Máximo</th><th class="font-normal">Médio</th></tr></thead>
+                <thead class="text-muted"><tr><th id="history-round-label" class="py-1 font-normal">Geração</th><th class="font-normal">Recorde</th><th class="font-normal">Máximo</th><th class="font-normal">Médio</th></tr></thead>
                 <tbody id="history-rows"></tbody>
               </table>
             </details>
@@ -56,8 +57,8 @@
 
         <aside class="grid content-start gap-4">
           <section class="panel p-4" aria-labelledby="network-title">
-            <h2 id="network-title" class="font-bold">Cérebro do líder</h2>
-            <canvas id="network" class="mt-2 block h-72 w-full" role="img" aria-label="Rede neural do dinossauro líder, com as ativações do momento"></canvas>
+            <h2 id="network-title" class="font-bold">Cérebro do dino</h2>
+            <canvas id="network" class="mt-2 block h-72 w-full" role="img" aria-label="Rede neural do dinossauro em destaque, com as ativações do momento"></canvas>
             <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
               <span class="flex items-center gap-2"><i class="h-1 w-4 bg-positive"></i>Sinal positivo</span>
               <span class="flex items-center gap-2"><i class="h-1 w-4 bg-negative"></i>Sinal negativo</span>
@@ -81,7 +82,7 @@
               </div>
             </div>
 
-            <div class="grid gap-3 border-t border-line pt-4 text-sm">
+            <div data-only="evolution" class="grid gap-3 border-t border-line pt-4 text-sm">
               <label class="grid gap-1">
                 <span class="flex justify-between"><span>População</span><output id="population-value" class="font-bold tabular-nums"></output></span>
                 <input id="population" type="range" min="10" max="200" step="10" />
@@ -93,15 +94,25 @@
               <p class="text-xs text-muted">As mudanças valem a partir da próxima geração.</p>
             </div>
 
-            <div class="border-t border-line pt-4">
+            <div data-only="evolution" class="border-t border-line pt-4">
               <h2 class="mb-2 font-bold">Cérebro gravado</h2>
               <p id="saved-info" class="mb-3 text-sm text-muted"></p>
               <div class="grid grid-cols-2 gap-2">
                 <button id="save" class="btn">Salvar melhor</button>
                 <button id="load" class="btn">Carregar</button>
               </div>
-              <p id="status" role="status" class="mt-2 min-h-10 text-xs text-muted"></p>
             </div>
+
+            <div data-only="learning" class="grid gap-3 border-t border-line pt-4 text-sm">
+              <h2 class="text-base font-bold">Aprendizado</h2>
+              <div>
+                <p class="flex justify-between"><span>Ações ao acaso</span><output id="exploration-value" class="font-bold tabular-nums"></output></p>
+                <progress id="exploration" max="1" class="mt-1 h-2 w-full" aria-label="Ações ao acaso"></progress>
+              </div>
+              <p class="flex justify-between"><span>Batidas</span><output id="crashes" class="font-bold tabular-nums"></output></p>
+              <p class="text-xs text-muted">Um dino só. No começo ele testa ações ao acaso. A cada batida, revê o que fez e corrige os próprios pesos. O círculo no cérebro mostra o que ele acha melhor, mesmo quando testa outra coisa.</p>
+            </div>
+            <p id="status" role="status" class="min-h-8 text-xs text-muted"></p>
           </section>
         </aside>
       </main>

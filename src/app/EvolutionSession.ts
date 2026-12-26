@@ -3,15 +3,7 @@ import type { Champion } from '../ai/brainStorage';
 import { createPopulation, evolve, fitnessOf, type GeneticConfig } from '../ai/GeneticAlgorithm';
 import type { NeuralNetwork } from '../ai/NeuralNetwork';
 import { World } from '../game/World';
-import { createRunner, type Runner, type Session, stepBrain } from './session';
-
-export interface GenerationStats {
-  generation: number;
-  max: number;
-  mean: number;
-  /** Maior máximo visto até esta geração: nunca cai. */
-  record: number;
-}
+import { createRunner, type ProgressPoint, type Runner, type Session, stepBrain } from './session';
 
 /** Cada geração joga em vários mapas e a nota é a média, para a sorte pesar menos. */
 export const MAPS_PER_GENERATION = 3;
@@ -29,7 +21,7 @@ export class EvolutionSession implements Session {
   /** Mapa atual da geração, a partir de 1. */
   map = 1;
   champion: Champion | null = null;
-  readonly history: GenerationStats[] = [];
+  readonly history: ProgressPoint[] = [];
   readonly message = null;
 
   private readonly config: Readonly<GeneticConfig>;
@@ -92,7 +84,7 @@ export class EvolutionSession implements Session {
       this.champion = { brain: top.brain.clone(), fitness: top.fitness, generation: this.generation };
     }
     this.history.push({
-      generation: this.generation,
+      round: this.generation,
       max: top.fitness,
       mean: sum / evaluated.length,
       record: this.champion.fitness,

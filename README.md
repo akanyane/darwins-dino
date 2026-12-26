@@ -16,12 +16,16 @@ bun run build    # checagem de tipos + build em dist/
 2. A cada tick, cada dinossauro lê 5 valores e sua rede (5 → 8 tanh → 3) escolhe pular, abaixar ou correr.
 3. Um mapa acaba quando todos morrem ou após 10.000 ticks. Depois do terceiro, os 5% melhores passam intactos. O resto nasce por torneio, crossover e mutação, mais 5% de indivíduos novos.
 
+## Aprender errando
+
+Além da evolução, há um modo com aprendizado por reforço (Double DQN). Um único dinossauro joga, e a rede (5 → 16 tanh → 3) estima quanto cada ação rende no futuro. A cada decisão ele treina com experiências sorteadas da memória, com retropropagação escrita à mão. As batidas ficam em uma memória separada, para não serem esquecidas quando ele passa a jogar bem.
+
 ## Estrutura
 
 | Pasta | Papel |
 | --- | --- |
 | `src/game/` | Física, mapa, obstáculos e colisão. Não conhece a IA nem o DOM. |
-| `src/ai/` | Rede neural, algoritmo genético, sentidos e gravação do cérebro. |
+| `src/ai/` | Rede neural, algoritmo genético, aprendizado por reforço, sentidos e gravação do cérebro. |
 | `src/app/` | Modos de jogo (`Session`), loop de passo fixo e entrada humana. |
 | `src/ui/` | Desenho nos canvas, HUD e controles. |
 

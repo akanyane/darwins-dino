@@ -68,6 +68,20 @@
   input[type="range"] {
     accent-color: var(--leader);
   }
+  progress {
+    appearance: none;
+    border: 0;
+    background: var(--line);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  progress::-webkit-progress-value {
+    background: var(--leader);
+  }
+  progress::-moz-progress-bar {
+    background: var(--leader);
+  }
 }
 
 @layer components {

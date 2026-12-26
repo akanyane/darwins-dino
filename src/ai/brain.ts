@@ -23,6 +23,9 @@ export const BRAIN_SHAPE: NetworkShape = {
   outputs: ACTIONS.length,
 };
 
+/** Aprender por tentativa e erro pede uma rede maior: ela estima valores, não só escolhe. */
+export const LEARNER_SHAPE: NetworkShape = { ...BRAIN_SHAPE, hidden: 16 };
+
 const DINO_FRONT = DINO_X + DINO_STAND.width;
 const MAX_OBSTACLE_WIDTH = 75;
 const MAX_OBSTACLE_TOP = 90;

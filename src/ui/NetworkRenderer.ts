@@ -7,7 +7,7 @@ import { FONT, type Theme } from './theme';
 const PADDING_Y = 18;
 const LEFT_GUTTER = 104;
 const RIGHT_GUTTER = 72;
-const NODE_RADIUS = 7;
+const MAX_NODE_RADIUS = 7;
 /** Peso a partir do qual a linha atinge a espessura máxima. */
 const STRONG_WEIGHT = 4;
 
@@ -33,6 +33,7 @@ export class NetworkRenderer {
     const inputX = LEFT_GUTTER;
     const outputX = width - RIGHT_GUTTER;
     const hiddenX = (inputX + outputX) / 2;
+    const radius = Math.min(MAX_NODE_RADIUS, (0.42 * (height - 2 * PADDING_Y)) / Math.max(inputs, hidden, outputs));
     const y = (index: number, count: number): number =>
       PADDING_Y + ((index + 0.5) * (height - 2 * PADDING_Y)) / count;
 
@@ -49,7 +50,7 @@ export class NetworkRenderer {
     ctx.textBaseline = 'middle';
     for (let i = 0; i < inputs; i++) {
       const nodeY = y(i, inputs);
-      this.drawNode(inputX, nodeY, network.input[i], theme);
+      this.drawNode(inputX, nodeY, radius, network.input[i], theme);
       ctx.textAlign = 'right';
       ctx.font = `400 11px ${FONT}`;
       ctx.fillStyle = theme.muted;
@@ -57,18 +58,18 @@ export class NetworkRenderer {
       ctx.fillStyle = theme.ink;
       ctx.fillText(network.input[i].toFixed(2), inputX - 14, nodeY + 7);
     }
-    for (let h = 0; h < hidden; h++) this.drawNode(hiddenX, y(h, hidden), network.hidden[h], theme);
+    for (let h = 0; h < hidden; h++) this.drawNode(hiddenX, y(h, hidden), radius, network.hidden[h], theme);
 
     const action = chosenAction(network);
     for (let o = 0; o < outputs; o++) {
       const nodeY = y(o, outputs);
       const chosen = ACTIONS[o] === action;
-      this.drawNode(outputX, nodeY, network.output[o], theme);
+      this.drawNode(outputX, nodeY, radius, network.output[o], theme);
       if (chosen) {
         ctx.strokeStyle = theme.leader;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(outputX, nodeY, NODE_RADIUS + 4, 0, Math.PI * 2);
+        ctx.arc(outputX, nodeY, radius + 4, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.textAlign = 'left';
@@ -99,10 +100,10 @@ export class NetworkRenderer {
     ctx.stroke();
   }
 
-  private drawNode(x: number, y: number, activation: number, theme: Theme): void {
+  private drawNode(x: number, y: number, radius: number, activation: number, theme: Theme): void {
     const { ctx } = this;
     ctx.beginPath();
-    ctx.arc(x, y, NODE_RADIUS, 0, Math.PI * 2);
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fillStyle = theme.surface;
     ctx.fill();
     ctx.globalAlpha = Math.min(1, Math.abs(activation));

@@ -16,13 +16,23 @@ export interface Session {
   /** Dinossauro em destaque, cujo cérebro aparece no visualizador. */
   readonly leader: Runner | null;
   readonly aliveCount: number;
-  /** Geração exibida no HUD. */
+  /** Geração (ou tentativa) exibida no HUD. */
   readonly generation: number;
   /** Mapa atual, nos modos em que a geração joga em mais de um. */
   readonly map?: number;
   /** Mensagem grande sobre o canvas, se houver. */
   readonly message: { title: string; hint: string } | null;
   tick(): void;
+}
+
+/** Um ponto do gráfico de evolução. */
+export interface ProgressPoint {
+  /** Geração ou tentativa em que o ponto foi medido. */
+  round: number;
+  max: number;
+  mean: number;
+  /** Maior máximo visto até aqui: nunca cai. */
+  record: number;
 }
 
 export const createRunner = (brain: NeuralNetwork | null): Runner => ({ dino: new Dino(), brain });

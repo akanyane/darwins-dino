@@ -5,11 +5,12 @@ import { ChallengeSession, ReplaySession } from './app/DuelSession';
 import { EvolutionSession } from './app/EvolutionSession';
 import { GameLoop } from './app/GameLoop';
 import { bindHumanInput } from './app/humanInput';
+import { ATTEMPTS_PER_POINT, LearningSession } from './app/LearningSession';
 import type { Session } from './app/session';
 import { Controls, type Mode } from './ui/Controls';
 import { byId } from './ui/dom';
 import { GameRenderer } from './ui/GameRenderer';
-import { HistoryChart } from './ui/HistoryChart';
+import { HistoryChart, type Progress } from './ui/HistoryChart';
 import { Hud } from './ui/Hud';
 import { NetworkRenderer } from './ui/NetworkRenderer';
 import { initTheme, readTheme, toggleTheme } from './ui/theme';
@@ -20,6 +21,7 @@ const config: GeneticConfig = { populationSize: 80, mutationRate: 0.1 };
 
 let theme = readTheme();
 let evolution = new EvolutionSession(config);
+let learning = new LearningSession();
 let session: Session = evolution;
 let saved: Champion | null = loadChampion();
 let mode: Mode = 'evolution';
@@ -46,6 +48,8 @@ function championSource(champion: Champion): string {
 function setMode(next: Mode): void {
   if (next === 'evolution') {
     session = evolution;
+  } else if (next === 'learning') {
+    session = learning;
   } else {
     const champion = watchable();
     if (!champion) return;
@@ -57,6 +61,12 @@ function setMode(next: Mode): void {
 }
 
 function reset(): void {
+  if (mode === 'learning') {
+    learning = new LearningSession();
+    setMode('learning');
+    controls.announce('Ele esqueceu tudo e vai aprender de novo.');
+    return;
+  }
   evolution = new EvolutionSession(config);
   setMode('evolution');
   controls.announce('Evolução reiniciada do zero.');
@@ -108,15 +118,33 @@ const controls = new Controls(config, {
 
 bindHumanInput(gameCanvas, () => (session instanceof ChallengeSession && !paused ? session : null));
 
+const progress = (): Progress =>
+  mode === 'learning'
+    ? {
+        title: `Fitness a cada ${ATTEMPTS_PER_POINT} tentativas`,
+        roundLabel: 'Tentativa',
+        emptyText: `Aguardando as ${ATTEMPTS_PER_POINT} primeiras tentativas`,
+        history: learning.history,
+      }
+    : {
+        title: 'Fitness por geração',
+        roundLabel: 'Geração',
+        emptyText: 'Aguardando o fim da geração 1',
+        history: evolution.history,
+      };
+
 function render(): void {
+  const current = progress();
   game.render(session, theme);
   network.render(session.leader?.brain ?? null, theme);
-  chart.render(evolution.history, theme);
-  hud.render(session, evolution.champion?.fitness ?? null, evolution.history);
+  chart.render(current, theme);
+  const best = mode === 'learning' ? learning.bestFitness : (evolution.champion?.fitness ?? null);
+  hud.render(session, best, current);
   controls.render({
     mode,
     speed,
     paused,
+    learning: { exploration: learning.exploration, crashes: learning.crashes },
     savedInfo: saved && `Gravado: ${describe(saved)}.`,
     canWatch: watchable() !== null,
   });

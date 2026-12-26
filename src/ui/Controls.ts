@@ -1,12 +1,14 @@
 import type { GeneticConfig } from '../ai/GeneticAlgorithm';
 import { byId, setText } from './dom';
 
-export type Mode = 'evolution' | 'replay' | 'challenge';
+export type Mode = 'evolution' | 'learning' | 'replay' | 'challenge';
 
 export interface ControlsState {
   mode: Mode;
   speed: number;
   paused: boolean;
+  /** Situação do modo "Aprender errando". */
+  learning: { exploration: number; crashes: number };
   /** Texto sobre o cérebro gravado, ou nulo se não houver. */
   savedInfo: string | null;
   /** Se existe algum cérebro (gravado, incluído ou desta sessão) para assistir. */
@@ -31,6 +33,10 @@ export class Controls {
   private readonly reset = byId('reset', HTMLButtonElement);
   private readonly load = byId('load', HTMLButtonElement);
   private readonly savedInfo = byId('saved-info', HTMLElement);
+  private readonly modeOnly = [...document.querySelectorAll<HTMLElement>('[data-only]')];
+  private readonly exploration = byId('exploration', HTMLProgressElement);
+  private readonly explorationValue = byId('exploration-value', HTMLElement);
+  private readonly crashes = byId('crashes', HTMLElement);
   private readonly status = byId('status', HTMLElement);
 
   constructor(config: GeneticConfig, handlers: ControlsHandlers) {
@@ -58,11 +64,17 @@ export class Controls {
     });
   }
 
-  render({ mode, speed, paused, savedInfo, canWatch }: ControlsState): void {
+  render({ mode, speed, paused, savedInfo, canWatch, learning }: ControlsState): void {
     for (const button of this.modes) {
       button.ariaPressed = String(button.dataset.mode === mode);
-      button.disabled = button.dataset.mode !== 'evolution' && !canWatch;
+      button.disabled = (button.dataset.mode === 'replay' || button.dataset.mode === 'challenge') && !canWatch;
     }
+    const section = mode === 'learning' ? 'learning' : 'evolution';
+    for (const element of this.modeOnly) element.hidden = element.dataset.only !== section;
+    this.exploration.value = learning.exploration;
+    setText(this.explorationValue, `${Math.round(learning.exploration * 100)}%`);
+    setText(this.crashes, learning.crashes.toLocaleString('pt-BR'));
+
     const challenge = mode === 'challenge';
     for (const button of this.speeds) {
       button.ariaPressed = String(Number(button.dataset.speed) === (challenge ? 1 : speed));
